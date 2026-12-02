@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calendario de Adviento</title>
+<style>
+:root{
+  --bg:#fff0f5;--bg2:#ffd6e5;--front1:#ff8fb3;--front2:#ff5c93;--num:#fff;
+  --back:#fff;--ink:#5a1630;--accent:#e0306b;--shadow:rgba(224,48,107,.25);
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#2a0f1b;--bg2:#3d1428;--front1:#c2457a;--front2:#9c2e5f;--num:#fff0f6;
+    --back:#4a1a31;--ink:#ffe3ee;--accent:#ff8fb3;--shadow:rgba(0,0,0,.4);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#2a0f1b;--bg2:#3d1428;--front1:#c2457a;--front2:#9c2e5f;--num:#fff0f6;
+  --back:#4a1a31;--ink:#ffe3ee;--accent:#ff8fb3;--shadow:rgba(0,0,0,.4);
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  margin:0;min-height:100vh;color:var(--ink);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:var(--bg);
+  background-image:radial-gradient(var(--bg2) 2px,transparent 2.5px),radial-gradient(var(--bg2) 1.5px,transparent 2px);
+  background-size:36px 36px,36px 36px;background-position:0 0,18px 18px;
+}
+header{text-align:center;padding:22px 16px 6px}
+h1{margin:0;font-family:Georgia,"Times New Roman",serif;font-size:28px;line-height:1.1;color:var(--accent)}
+.sub{margin:8px 0 0;font-size:18px;font-weight:600;opacity:.95}
+.count{display:inline-block;margin-top:10px;padding:4px 12px;border-radius:99px;background:var(--bg2);font-size:13px;font-weight:600}
+main{max-width:480px;margin:0 auto;padding:14px 14px 28px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+.card{aspect-ratio:1/.95;perspective:700px;cursor:pointer;border:0;padding:0;background:none;font:inherit;color:inherit}
+.inner{position:relative;width:100%;height:100%;transition:transform .6s cubic-bezier(.4,.2,.2,1);transform-style:preserve-3d}
+.card.flip .inner{transform:rotateY(180deg)}
+.face{
+  position:absolute;inset:0;border-radius:16px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  box-shadow:0 6px 14px var(--shadow);
+}
+.front{background:linear-gradient(145deg,var(--front1),var(--front2));color:var(--num)}
+.front .n{font-family:Georgia,serif;font-size:52px;font-weight:700;line-height:1}
+.front .bow{font-size:24px;margin-top:6px;line-height:1}
+.front .bow svg{width:28px;height:28px;display:block}
+.front::after{content:"";position:absolute;inset:6px;border:1.5px dashed rgba(255,255,255,.55);border-radius:11px}
+.back{background:var(--back);transform:rotateY(180deg);padding:10px;border:2px solid var(--front1)}
+.back .d{font-size:11px;font-weight:700;color:var(--accent);letter-spacing:.06em}
+.back .e{font-size:26px;margin:3px 0 5px}
+.back .m{font-size:15px;line-height:1.25}
+.back .m.md{font-size:13.5px}
+.back .m.lg{font-size:12.5px;line-height:1.22}
+.card.today .front{outline:3px solid var(--accent);outline-offset:2px}
+.card.locked .front{filter:saturate(.5) brightness(.95)}
+.card.locked .front .bow{opacity:.9}
+.shake{animation:sh .4s}
+@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+footer{text-align:center;padding-bottom:18px}
+button.reset{font:inherit;font-size:13px;color:var(--accent);background:none;border:1.5px solid var(--accent);border-radius:99px;padding:7px 16px}
+@media (prefers-reduced-motion:reduce){.inner{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Calendario de Adviento</h1>
+  <p class="sub">especial para Sara Rodríguez Checa</p>
+  <span class="count" id="count"></span>
+</header>
+<main><div class="grid" id="grid"></div></main>
+<footer><button class="reset" id="reset">Volver a cerrar todo</button></footer>
+
+<script>
+// true = los días futuros quedan bloqueados hasta su fecha.
+var BLOQUEAR_FUTUROS = true;
+var MES = 11; // diciembre (0-indexado)
+
+var DIAS = [
+ ["💭","Siempre en mi mente"],
+ ["🥞","Vale por un desayuno rico a la cama"],
+ ["😄","Me encanta tu risa"],
+ ["🎶","Dedícame una canción, yo busco otra"],
+ ["💖","No sé explicar lo que siento por dentro cuando te veo feliz e ilusionada por mi culpa"],
+ ["🎁","Siempre buscando sorprenderte más que la última vez"],
+ ["✨","Brillas más que las luces bonitas de Passeig de Gràcia"],
+ ["🍪","Vale por una tarde de galletas caseras y chocolate calentito"],
+ ["🌸","Me haces sentir especial"],
+ ["<svg viewBox='0 0 40 40' width='40' height='40' aria-hidden='true'><circle cx='20' cy='30' r='14' fill='#ff8fb3'/><circle cx='13' cy='27' r='2.4' fill='#e0306b' opacity='.45'/><circle cx='26' cy='34' r='1.7' fill='#e0306b' opacity='.45'/><path d='M20 16v-4.5' stroke='#3f8f5a' stroke-width='1.6' stroke-linecap='round'/><path d='M20 14c-3-.2-4-2-4-3 2 0 3.600.8 4 3zM20 13.500c3-.2 4-2 4-3-2 0-3.600.8-4 3z' fill='#3f8f5a'/><circle cx='20' cy='8.500' r='3.400' fill='#e0306b'/><circle cx='20' cy='8.500' r='1.400' fill='#ff8fb3'/><path d='M33 3l1.300 3.700L38 8l-3.700 1.300L33 13l-1.300-3.700L28 8l3.700-1.300z' fill='#ffc83d'/><path d='M7 9l.8 2.200L10 12l-2.200.8L7 15l-.8-2.200L4 12l2.200-.8z' fill='#ffc83d'/></svg>","Si vienes a las cuatro, desde las tres empezaré a ser feliz"],
+ ["😍","Me vuelve loco tu forma de caminar"],
+ ["😆","Siempre buscando una manera de hacerte reír"],
+ ["📸","Mándame una foto de algo que te recuerde a mí en cualquier momento del día sin venir a cuento"],
+ ["😊","Me haces feliz"],
+ ["🧁","Vale por una tarde de repostería juntos"],
+ ["🤗","Abrazo largo pendiente ✅"],
+ ["🤪","Te amo con todas tus locuras"],
+ ["🎀","Siempre pensando en darte aquello que más ilusión te hace"],
+ ["😁","Me encanta hacerte reír y sonreír"],
+ ["💕","Eres mi parte favorita de cualquier día"],
+ ["🖤","¡Nuestro primer viaje juntos!"],
+ ["🧖‍♀️","Hoy es día de relajación"],
+ ["♾️","Me haces querer quedarme toda la vida junto a ti"],
+ ["🖤","Eres todo lo que un día soñé tener"]
+];
+
+var KEY = "adviento-rosa-abiertos";
+var abiertos = {};
+try { abiertos = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { abiertos = {}; }
+function guardar(){ try { localStorage.setItem(KEY, JSON.stringify(abiertos)); } catch (e) {} }
+
+var hoy = new Date();
+var grid = document.getElementById("grid");
+
+function esFuturo(dia){
+  if (!BLOQUEAR_FUTUROS) return false;
+  return hoy.getMonth() < MES || (hoy.getMonth() === MES && hoy.getDate() < dia);
+}
+function actualizarContador(){
+  var n = Object.keys(abiertos).length;
+  document.getElementById("count").textContent = n + " de 24 abiertos";
+}
+
+DIAS.forEach(function(d, i){
+  var dia = i + 1;
+  var c = document.createElement("button");
+  c.type = "button";
+  c.className = "card";
+  c.setAttribute("aria-label", "Día " + dia);
+  if (hoy.getMonth() === MES && hoy.getDate() === dia) c.classList.add("today");
+  if (esFuturo(dia)) c.classList.add("locked");
+  if (abiertos[dia]) c.classList.add("flip");
+  c.innerHTML =
+    '<div class="inner">' +
+      '<div class="face front"><span class="n">' + dia + '</span><span class="bow">' + (esFuturo(dia) ? "🔒" : d[0]) + '</span></div>' +
+      '<div class="face back"><span class="d">DÍA ' + dia + '</span><span class="e">' + d[0] + '</span><span class="m ' + (d[1].length > 70 ? "lg" : d[1].length > 40 ? "md" : "") + '">' + d[1] + '</span></div>' +
+    '</div>';
+  c.addEventListener("click", function(){
+    if (esFuturo(dia)) {
+      c.classList.remove("shake"); void c.offsetWidth; c.classList.add("shake");
+      return;
+    }
+    c.classList.toggle("flip");
+    if (c.classList.contains("flip")) abiertos[dia] = 1; else delete abiertos[dia];
+    guardar(); actualizarContador();
+  });
+  grid.appendChild(c);
+});
+
+document.getElementById("reset").addEventListener("click", function(){
+  abiertos = {}; guardar();
+  document.querySelectorAll(".card").forEach(function(c){ c.classList.remove("flip"); });
+  actualizarContador();
+});
+actualizarContador();
+</script>
+</body>
+</html>
